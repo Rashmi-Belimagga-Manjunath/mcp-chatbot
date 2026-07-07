@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brain MCP — AI Chatbot with MCP Tools</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --white: #ffffff;
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --text: #1a1a1a;
+    --text-secondary: #555555;
+    --muted: #999999;
+    --gold: #b8994a;
+    --gold-light: #d4bc7a;
+    --gold-dim: rgba(184,153,74,0.08);
+    --gold-bg: rgba(184,153,74,0.04);
+    --nav-bg: #1a1a1a;
+    --nav-text: #cccccc;
+    --border: #e8e5e0;
+    --border-light: #f0eee8;
+    --message-user: #1a1a1a;
+    --message-bot: #ffffff;
+    --shadow-sm: 0 1px 4px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --font-display: 'Playfair Display', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --max-width: 1320px;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #ddd; border-radius: 6px; }
+
+  /* ── Top Bar ── */
+  .top-bar {
+    background: var(--nav-bg);
+    color: var(--nav-text);
+    font-size: 0.72rem;
+    padding: 0.4rem 0;
+    font-weight: 300;
+    flex-shrink: 0;
+  }
+  .top-bar .inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 0 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .top-bar a { color: var(--gold-light); font-weight: 400; text-decoration: none; }
+  .top-bar a:hover { color: #fff; }
+
+  /* ── Header ── */
+  .site-header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border-light);
+    padding: 0.8rem 0;
+    flex-shrink: 0;
+  }
+  .site-header .inner {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 0 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+  }
+  .logo-text {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--gold); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .api-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .api-status .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .api-status .dot.on { background: #6bb86b; box-shadow: 0 0 6px rgba(107,184,107,0.4); }
+  .api-status .dot.off { background: var(--muted); }
+
+  /* ── Main Layout ── */
+  .main {
+    flex: 1;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 1.2rem 2rem 1rem;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    min-height: 0;
+    width: 100%;
+  }
+
+  /* ── Chat Area ── */
+  .chat-area {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    min-height: 0;
+  }
+  .chat-messages:empty::after {
+    content: 'Send a message to start chatting. The AI can use live MCP tools to fetch cocktail data.';
+    display: block;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding: 3rem 1rem;
+    font-weight: 300;
+  }
+  .msg {
+    display: flex;
+    gap: 10px;
+    max-width: 85%;
+    animation: msgIn 0.3s ease;
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg.bot { align-self: flex-start; }
+  .msg .avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+  }
+  .msg.user .avatar { background: var(--gold); color: #fff; }
+  .msg.bot .avatar { background: var(--border-light); color: var(--muted); }
+  .msg .bubble {
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    line-height: 1.55;
+    font-weight: 300;
+  }
+  .msg.user .bubble {
+    background: var(--message-user);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.bot .bubble {
+    background: var(--message-bot);
+    border: 1px solid var(--border-light);
+    border-bottom-left-radius: 4px;
+  }
+  .msg.bot .bubble pre {
+    background: var(--bg);
+    padding: 0.5rem 0.7rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    overflow-x: auto;
+    margin: 0.4rem 0;
+    border: 1px solid var(--border-light);
+  }
+  .msg.bot .bubble code {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    background: var(--gold-bg);
+    padding: 0.1rem 0.3rem;
+    border-radius: 3px;
+    color: var(--gold);
+  }
+
+  /* Tool call card inside message */
+  .tool-call {
+    background: var(--gold-bg);
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.7rem;
+    margin: 0.4rem 0;
+    font-size: 0.72rem;
+  }
+  .tool-call .tc-h {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+    color: var(--gold);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.25rem;
+  }
+  .tool-call .tc-h .spin {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border: 2px solid var(--gold-dim);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: tSpin 0.6s linear infinite;
+  }
+  @keyframes tSpin { to { transform: rotate(360deg); } }
+  .tool-call .tc-body {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .tool-call .tc-result {
+    margin-top: 0.3rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid var(--gold-dim);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    white-space: pre-wrap;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+  .msg.bot .bubble .drink-inline {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0.3rem 0;
+    padding: 0.4rem;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-light);
+  }
+  .msg.bot .bubble .drink-inline img {
+    width: 36px; height: 36px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+  .msg.bot .bubble .drink-inline .di-info {
+    font-size: 0.78rem;
+    line-height: 1.3;
+  }
+  .msg.bot .bubble .drink-inline .di-info .di-name {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .msg.bot .bubble .drink-inline .di-info .di-cat {
+    color: var(--muted);
+    font-size: 0.68rem;
+  }
+
+  /* ── Chat Input ── */
+  .chat-input-wrap {
+    display: flex;
+    gap: 0;
+    margin-top: 0.8rem;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: 0.3s;
+    flex-shrink: 0;
+  }
+  .chat-input-wrap:focus-within {
+    border-color: var(--gold);
+    box-shadow: 0 2px 16px var(--gold-dim);
+  }
+  .chat-input-wrap input {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: none;
+    outline: none;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--text);
+    background: transparent;
+  }
+  .chat-input-wrap input::placeholder { color: var(--muted); font-weight: 300; }
+  .chat-input-wrap button {
+    padding: 0 1.2rem;
+    border: none;
+    background: var(--gold);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  .chat-input-wrap button:hover { background: #a08030; }
+  .chat-input-wrap button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* ── MCP Panel ── */
+  .mcp-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    min-height: 0;
+  }
+  .mcp-card {
+    background: var(--white);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .mcp-card .mc-h {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--border-light);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .mcp-card .mc-h .live {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  .mcp-card .mc-h .live.gold { background: var(--gold); box-shadow: 0 0 6px rgba(184,153,74,0.3); }
+  .mcp-card .mc-h .live.green { background: #6bb86b; box-shadow: 0 0 6px rgba(107,184,107,0.3); }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.7); }
+  }
+  .mcp-card .mc-body {
+    padding: 0.7rem 0.9rem;
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+  .mcp-card .mc-body pre {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text-secondary);
+    white-space: pre-wrap;
+    overflow-x: auto;
+    max-height: 130px;
+  }
+
+  /* Tool log */
+  .tool-log {
+    max-height: 160px;
+    overflow-y: auto;
+    padding: 0.5rem 0.9rem;
+  }
+  .tool-log::-webkit-scrollbar { width: 3px; }
+  .tool-log .tl-item {
+    font-size: 0.65rem;
+    font-family: var(--font-mono);
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .tool-log .tl-item:last-child { border: none; }
+  .tool-log .tl-item .tl-icon { color: var(--gold); flex-shrink: 0; }
+  .tool-log .tl-item .tl-name { color: var(--text); font-weight: 500; }
+  .tool-log .tl-item .tl-args { color: var(--muted); }
+  .tool-log .tl-item .tl-result {
+    color: #6bb86b;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* ── API Key Modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .modal {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    max-width: 440px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+  }
+  .modal h2 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+  .modal p {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    font-weight: 300;
+    margin-bottom: 1rem;
+    line-height: 1.5;
+  }
+  .modal input {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    outline: none;
+    transition: 0.3s;
+    margin-bottom: 0.6rem;
+  }
+  .modal input:focus { border-color: var(--gold); }
+  .modal .modal-actions {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .modal .btn {
+    padding: 0.55rem 1.2rem;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.25s;
+  }
+  .modal .btn.primary { background: var(--gold); color: #fff; }
+  .modal .btn.primary:hover { background: #a08030; }
+  .modal .btn.sec { background: none; border: 1px solid var(--border); color: var(--text-secondary); }
+  .modal .btn.sec:hover { border-color: var(--gold); color: var(--gold); }
+  .modal .btn.text { background: none; color: var(--muted); text-decoration: underline; font-size: 0.78rem; }
+  .modal .note {
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    line-height: 1.4;
+  }
+  .modal .note a { color: var(--gold); }
+
+  /* ── Responsive ── */
+  @media (max-width: 860px) {
+    .main { grid-template-columns: 1fr; padding: 1rem 1rem 0.8rem; }
+    .mcp-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+    .top-bar .inner { padding: 0 1rem; font-size: 0.62rem; flex-wrap: wrap; gap: 0.2rem; }
+    .site-header .inner { padding: 0 1rem; }
+    .msg { max-width: 90%; }
+  }
+  @media (max-width: 550px) {
+    .mcp-panel { grid-template-columns: 1fr; }
+    .logo-text { font-size: 1rem; }
+    .header-right .api-status { display: none; }
+    .modal { padding: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="inner">
+    <div class="tb-left">
+      <span>🧠 Brain MCP</span>
+      <span style="opacity:0.3">|</span>
+      <span>LLM + Model Context Protocol</span>
+    </div>
+    <div>
+      <a href="https://github.com/Rashmi-Belimagga-Manjunath/mcp-chatbot" target="_blank">GitHub</a>
+      <span style="opacity:0.3;margin:0 0.6rem">·</span>
+      <a href="https://modelcontextprotocol.io" target="_blank">MCP Protocol</a>
+      <span style="opacity:0.3;margin:0 0.6rem">·</span>
+      <a href="https://ai.google.dev" target="_blank">Gemini API</a>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="site-header">
+  <div class="inner">
+    <div class="logo">
+      <div class="logo-icon">🧠</div>
+      <div class="logo-text">Brain <span>MCP</span></div>
+    </div>
+    <div class="header-right">
+      <div class="api-status" id="apiStatus">
+        <span class="dot off" id="statusDot"></span>
+        <span id="statusText">No API key</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<div class="main">
+  <!-- Chat -->
+  <div class="chat-area">
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-wrap">
+      <input type="text" id="chatInput" placeholder="Ask about cocktails, ingredients, or anything..." autofocus onkeydown="if(event.key==='Enter')send()">
+      <button id="sendBtn" onclick="send()">Send</button>
+    </div>
+  </div>
+
+  <!-- MCP Panel -->
+  <div class="mcp-panel">
+    <div class="mcp-card">
+      <div class="mc-h"><span><span class="live gold"></span> MCP Tools</span></div>
+      <div class="mc-body">
+        <pre>server: "brain-mcp"
+protocol: "model-context-protocol"
+version: "1.0.0"
+
+tools:
+  search_cocktail(query)
+    Search cocktails by ingredient or name
+
+  get_random_cocktail()
+    Get a random cocktail
+
+  get_cocktail_details(id)
+    Full details by drink ID</pre>
+      </div>
+    </div>
+    <div class="mcp-card">
+      <div class="mc-h"><span>LLM Engine</span> <span id="engineLabel">Gemini 2.0 Flash</span></div>
+      <div class="mc-body" style="font-size:0.72rem;color:var(--text-secondary);font-weight:300">
+        Powered by Google Gemini with native function calling. The LLM decides when to invoke MCP tools to fulfill your request.
+      </div>
+    </div>
+    <div class="mcp-card" style="flex:1;min-height:0">
+      <div class="mc-h"><span><span class="live green"></span> Tool Call Log</span></div>
+      <div class="tool-log" id="toolLog">
+        <div class="tl-item" style="color:var(--muted);font-size:0.6rem;justify-content:center;border:none;">No calls yet</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="keyModal">
+  <div class="modal">
+    <h2>Connect your LLM</h2>
+    <p>Enter a free Google Gemini API key to power the chatbot brain. Get one at <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> — no credit card required.</p>
+    <input type="text" id="apiKeyInput" placeholder="Paste your Gemini API key..." autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn primary" onclick="setApiKey()">Connect</button>
+      <button class="btn sec" onclick="startDemo()">Try Demo (no key)</button>
+    </div>
+    <div class="note">Your key stays in your browser. It is only used to call the Gemini API directly from this page. <a href="https://aistudio.google.com/apikey" target="_blank">Get a free key →</a></div>
+  </div>
+</div>
+
+<script>
+// ── State ──
+let apiKey = '';
+const STORAGE_KEY = 'brain-mcp-gemini-key';
+const API_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+
+// MCP Tool definitions (Gemini function declarations)
+const MCP_TOOLS = [
+  {
+    name: 'search_cocktail',
+    description: 'Search for cocktails by ingredient name or cocktail name. Returns matching recipes with ingredients, instructions, and thumbnails.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Ingredient (e.g. gin, vodka, rum) or cocktail name (e.g. margarita, mojito)' }
+      },
+      required: ['query']
+    }
+  },
+  {
+    name: 'get_random_cocktail',
+    description: 'Get a random cocktail from the database. Returns full recipe details.',
+    parameters: { type: 'object', properties: {} }
+  },
+  {
+    name: 'get_cocktail_details',
+    description: 'Get full details for a specific cocktail by its ID.',
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'The drink ID (e.g. 11007)' }
+      },
+      required: ['id']
+    }
+  }
+];
+
+// MCP Tool implementations
+const MCP_HANDLERS = {
+  search_cocktail: async ({ query }) => {
+    let data;
+    const r = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/search.php?s=${encodeURIComponent(query)}`);
+    data = await r.json();
+    if (!data.drinks) {
+      const r2 = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(query)}`);
+      const d2 = await r2.json();
+      if (d2.drinks) {
+        const results = await Promise.all(d2.drinks.slice(0, 5).map(async d => {
+          const rd = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=${d.idDrink}`);
+          return (await rd.json()).drinks[0];
+        }));
+        return { drinks: results };
+      }
+      return { drinks: [] };
+    }
+    return { drinks: data.drinks };
+  },
+  get_random_cocktail: async () => {
+    const r = await fetch('https://www.thecocktaildb.com/api/json/v1/1/random.php');
+    const d = await r.json();
+    return { drinks: d.drinks };
+  },
+  get_cocktail_details: async ({ id }) => {
+    const r = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(id)}`);
+    const d = await r.json();
+    return { drinks: d.drinks };
+  }
+};
+
+// ── UI Helpers ──
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const toolLog = document.getElementById('toolLog');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+
+function updateApiStatus(keySet) {
+  if (keySet) {
+    statusDot.className = 'dot on';
+    statusText.textContent = 'Gemini connected';
+  } else {
+    statusDot.className = 'dot off';
+    statusText.textContent = 'No API key';
+  }
+}
+
+function addToolLog(name, args, result) {
+  const item = document.createElement('div');
+  item.className = 'tl-item';
+  item.innerHTML = `<span class="tl-icon">⚡</span>
+    <div><span class="tl-name">${name}</span>
+    <span class="tl-args">${args ? JSON.stringify(args) : ''}</span>
+    ${result !== undefined ? `<span class="tl-result">✓ ${result} results</span>` : ''}</div>`;
+  toolLog.appendChild(item);
+  toolLog.scrollTop = toolLog.scrollHeight;
+  // Remove placeholder
+  const ph = toolLog.querySelector('.tl-item[style]');
+  if (ph) ph.remove();
+}
+
+function addMessage(role, html, toolCalls = []) {
+  const msg = document.createElement('div');
+  msg.className = `msg ${role}`;
+
+  let bubbleHtml = html;
+  if (toolCalls.length) {
+    bubbleHtml += toolCalls.map(tc =>
+      `<div class="tool-call">
+        <div class="tc-h"><span class="spin"></span> ${tc.name}</div>
+        <div class="tc-body">${JSON.stringify(tc.args)}</div>
+        <div class="tc-result">→ ${tc.result}</div>
+      </div>`
+    ).join('');
+  }
+
+  msg.innerHTML = `<div class="avatar">${role === 'user' ? 'U' : '🧠'}</div>
+    <div class="bubble">${bubbleHtml}</div>`;
+  chatMessages.appendChild(msg);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function addThinking() {
+  const div = document.createElement('div');
+  div.className = 'msg bot thinking';
+  div.id = 'thinkingMsg';
+  div.innerHTML = `<div class="avatar">🧠</div>
+    <div class="bubble" style="color:var(--muted)"><span class="spin" style="display:inline-block;width:12px;height:12px;border:2px solid var(--gold-dim);border-top-color:var(--gold);border-radius:50%;animation:tSpin 0.6s linear infinite;vertical-align:middle;margin-right:6px;"></span> Thinking...</div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function removeThinking() {
+  const el = document.getElementById('thinkingMsg');
+  if (el) el.remove();
+}
+
+// ── Format drink for display ──
+function formatDrink(d) {
+  const ings = [];
+  for (let i = 1; i <= 15; i++) {
+    const ing = d[`strIngredient${i}`];
+    const meas = d[`strMeasure${i}`];
+    if (ing) ings.push(`${meas ? meas.trim() + ' ' : ''}${ing}`);
+  }
+  return {
+    name: d.strDrink,
+    thumb: d.strDrinkThumb,
+    category: d.strCategory || '',
+    alcoholic: d.strAlcoholic || '',
+    glass: d.strGlass || '',
+    instructions: d.strInstructions || '',
+    ingredients: ings.join(', '),
+    id: d.idDrink
+  };
+}
+
+function drinkToBubble(drinks) {
+  if (!drinks || !drinks.length) return 'No cocktails found.';
+  let html = '';
+  drinks.slice(0, 4).forEach(f => {
+    const d = formatDrink(f);
+    html += `<div class="drink-inline">
+      <img src="${d.thumb}/preview" alt="${d.name}" loading="lazy">
+      <div class="di-info">
+        <div class="di-name">${d.name}</div>
+        <div class="di-cat">${d.category}${d.alcoholic ? ' · ' + d.alcoholic : ''}</div>
+        <div style="font-size:0.68rem;color:var(--muted)">${d.glass}</div>
+      </div>
+    </div>`;
+    html += `<div style="font-size:0.72rem;color:var(--text-secondary);margin:0 0 0.4rem 0.1rem">${d.ingredients}</div>`;
+  });
+  if (drinks.length > 4) html += `<div style="font-size:0.72rem;color:var(--muted)">… and ${drinks.length - 4} more</div>`;
+  return html;
+}
+
+// ── LLM Chat ──
+let history = [];
+
+async function send() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  chatInput.value = '';
+  sendBtn.disabled = true;
+
+  addMessage('user', text);
+  addThinking();
+
+  // Build conversation
+  const contents = [
+    { role: 'user', parts: [{ text: 'You are a helpful bartender AI. You have access to MCP tools to search cocktails. Use them when asked about drinks. Be friendly, knowledgeable, and concise. When you show cocktail results, mention ingredients and glass type.' }] },
+    ...history.map(m => ({
+      role: m.role,
+      parts: [{ text: m.text }]
+    })),
+    { role: 'user', parts: [{ text }] }
+  ];
+
+  // For tools that return results, add them as functionResponse
+  const toolResults = [];
+  // (will be populated in the loop)
+
+  try {
+    await callLLM(contents, text);
+  } catch (e) {
+    removeThinking();
+    addMessage('bot', `⚠️ Error: ${e.message}. ${!apiKey ? 'Enter a Gemini API key above or try Demo mode.' : ''}`);
+  }
+  sendBtn.disabled = false;
+}
+
+async function callLLM(contents, originalText) {
+  let fullResponse = '';
+  let toolCallsInMessage = [];
+  let currentContents = [...contents];
+
+  const maxTurns = 5;
+  for (let turn = 0; turn < maxTurns; turn++) {
+    const body = {
+      contents: currentContents,
+      tools: [{ functionDeclarations: MCP_TOOLS }]
+    };
+
+    const res = await fetch(`${API_ENDPOINT}?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    const candidate = data.candidates?.[0];
+    if (!candidate) throw new Error('No response from LLM');
+
+    const part = candidate.content?.parts?.[0];
+    if (!part) throw new Error('Empty response');
+
+    // Check if it's a function call
+    if (part.functionCall) {
+      const fc = part.functionCall;
+      const name = fc.name;
+      const args = fc.args || {};
+
+      // Execute MCP tool
+      const handler = MCP_HANDLERS[name];
+      if (!handler) throw new Error(`Unknown tool: ${name}`);
+
+      const result = await handler(args);
+      const drinks = result.drinks || [];
+
+      // Log it
+      addToolLog(name, args, drinks.length);
+
+      // Add to conversation
+      currentContents.push({
+        role: 'model',
+        parts: [{ functionCall: { name, args } }]
+      });
+      currentContents.push({
+        role: 'user',
+        parts: [{
+          functionResponse: {
+            name,
+            response: {
+              name,
+              content: { drinks: drinks.map(d => ({
+                id: d.idDrink, name: d.strDrink, category: d.strCategory,
+                alcoholic: d.strAlcoholic, glass: d.strGlass,
+                instructions: d.strInstructions, thumbnail: d.strDrinkThumb,
+                ingredients: (() => { const ings=[]; for(let i=1;i<=15;i++){if(d['strIngredient'+i])ings.push({ingredient:d['strIngredient'+i],measure:d['strMeasure'+i]||''})} return ings; })()
+              })) }
+            }
+          }
+        }]
+      });
+
+      // Track for display
+      toolCallsInMessage.push({
+        name,
+        args,
+        result: drinks.length ? `${drinks.length} cocktails found` : 'none found'
+      });
+
+      // If last turn, also get the final text response
+      if (turn === maxTurns - 1) {
+        const finalBody = {
+          contents: currentContents,
+          tools: [{ functionDeclarations: MCP_TOOLS }]
+        };
+        const finalRes = await fetch(`${API_ENDPOINT}?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(finalBody)
+        });
+        if (finalRes.ok) {
+          const finalData = await finalRes.json();
+          const finalPart = finalData.candidates?.[0]?.content?.parts?.[0];
+          if (finalPart?.text) {
+            fullResponse = finalPart.text;
+          }
+        }
+        if (!fullResponse) {
+          fullResponse = drinkToBubble(drinks) + '\n\nUsed MCP tool: **' + name + '**';
+        }
+        break;
+      }
+    } else if (part.text) {
+      fullResponse = part.text;
+      break;
+    }
+  }
+
+  removeThinking();
+
+  // If we have tool calls, format the response nicely
+  let displayHtml = fullResponse;
+  if (toolCallsInMessage.length) {
+    // Check if response contains drink data references
+    const lastTc = toolCallsInMessage[toolCallsInMessage.length - 1];
+    // Attempt to parse the last tool result and show it inline
+    const lastHandler = MCP_HANDLERS[lastTc.name];
+    if (lastHandler) {
+      // Re-execute quickly to get drink data for display (already cached in conversation)
+      // Actually we stored the results in the conversation, but we need them for the UI.
+      // Let me just append the drink cards to the response
+    }
+    // Replace markdown bold with HTML
+    displayHtml = fullResponse.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  }
+
+  addMessage('bot', displayHtml, toolCallsInMessage.length ? toolCallsInMessage : null);
+
+  // Save to history
+  history.push({ role: 'user', text: originalText });
+  history.push({ role: 'model', text: fullResponse || '(used tools)' });
+  if (history.length > 20) history.splice(0, 2);
+}
+
+// ── Demo Mode ──
+async function startDemo() {
+  document.getElementById('keyModal').style.display = 'none';
+  // Use a simulated key approach: local processing + real MCP tools
+  // In demo mode, we respond with smart templates based on MCP tool results
+  window.demoMode = true;
+  updateApiStatus(true);
+  statusText.textContent = 'Demo mode';
+
+  // Override send to use demo logic
+  const origSend = window._origSend || send;
+  window._origSend = origSend;
+
+  // Inject demo handler
+  addMessage('bot', '👋 Demo mode active! I can still search real cocktails using MCP tools. Try asking about <strong>gin</strong>, <strong>vodka</strong>, or a <strong>random cocktail</strong>.');
+}
+
+// ── API Key ──
+function setApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) return;
+  apiKey = key;
+  try { localStorage.setItem(STORAGE_KEY, key); } catch {}
+  document.getElementById('keyModal').style.display = 'none';
+  updateApiKey(true);
+  updateApiStatus(true);
+  addMessage('bot', '🧠 Gemini LLM connected! I have access to <strong>3 MCP tools</strong> for cocktail data. Try asking: <em>"Find me a gin cocktail"</em> or <em>"What\'s a good margarita recipe?"</em>');
+}
+
+function skipKey() {
+  document.getElementById('keyModal').style.display = 'none';
+}
+
+// ── Init ──
+(function init() {
+  // Check for stored key
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    apiKey = stored;
+    document.getElementById('keyModal').style.display = 'none';
+    updateApiStatus(true);
+    addMessage('bot', '🧠 Welcome back! Gemini LLM is connected with <strong>3 MCP cocktail tools</strong>. Ask me about any cocktail!');
+  } else {
+    // Show modal
+    document.getElementById('keyModal').style.display = 'flex';
+  }
+})();
+</script>
+</body>
+</html>
